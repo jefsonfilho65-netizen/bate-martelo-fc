@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Notas • BMFC</title
+  ><link rel="stylesheet" href="/style.css" />
+  <main>
+    <h2>Correção de notas</h2>
+    <label>Token administrativo<input type="password" id="token" /></label
+    ><label>Atleta<input id="query" /></label
+    ><button id="go" class="primary">Buscar</button>
+    <p id="msg"></p>
+    <section></section>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    async function search(body) {
+      try {
+        let res = await fetch(
+          "/edit?q=" + encodeURIComponent($("#query").value),
+          {
+            method: body ? "POST" : "GET",
+            body: body ? JSON.stringify(body) : undefined,
+            headers: { Authorization: "Bearer " + $("#token").value },
+          },
+        );
+        if (!res.ok) throw Error("Acesso negado ou valores inválidos");
+        $("section").replaceChildren();
+        for (let c of await res.json()) {
+          let el = document.createElement("form");
+          el.className = "box";
+          let title = document.createElement("h3");
+          title.textContent = c.name + " • " + c.club + " • " + c.r;
+          el.append(title);
+          let fields = c.a.map((v, i) => {
+            let label = document.createElement("label");
+            label.textContent = [
+              "Velocidade",
+              "Passe",
+              "Ataque",
+              "Defesa",
+              "Físico",
+              "Goleiro",
+            ][i];
+            let inp = document.createElement("input");
+            inp.type = "number";
+            inp.min = 1;
+            inp.max = 99;
+            inp.required = true;
+            inp.value = v;
+            label.append(inp);
+            el.append(label);
+            return inp;
+          });
+          let btn = document.createElement("button");
+          btn.textContent = "Salvar";
+          el.append(btn);
+          el.onsubmit = (e) => {
+            e.preventDefault();
+            search({ id: c.id, a: fields.map((f) => +f.value) });
+          };
+          $("section").append(el);
+        }
+        $("#msg").textContent = body
+          ? "Salvo para as próximas salas"
+          : "Notas de 1 a 99";
+      } catch (e) {
+        $("#msg").textContent = e.message;
+      }
+    }
+    $("#go").onclick = () => search();
+  </script>
+</html>
